@@ -4,8 +4,10 @@ A modern, feature-rich console-based implementation of Sudoku written in Python.
 
 ## Features
 
-*   **Modern Console UI**: Utilizes high-quality box drawing characters and `colorama` for a visually pleasing grid.
+*   **Modern Console UI**: Utilizes high-quality box drawing characters, `colorama` for colors, and `bext` for smooth, flicker-free rendering.
 *   **Infinite Puzzles**: Generates unique puzzles on the fly for three difficulty levels: Easy, Moderate, and Hard.
+*   **Game Timer**: Tracks your solving time in real-time.
+*   **Save & Load**: Save your progress at any time and resume later from the main menu.
 *   **Candidates Mode**: Toggle "pencil marks" to note down potential numbers for each cell using superscript characters (e.g., ¹²³).
 *   **Smart Validation**: Submit your solution to check for errors. Incorrect entries are highlighted in red.
 *   **Intuitive Controls**: Navigate with arrow keys and interact using simple keyboard shortcuts.
@@ -42,13 +44,12 @@ Follow the on-screen instructions to select a difficulty level and start playing
 | **1-9** | Fill a cell (Normal Mode) or toggle a candidate (Candidates Mode) |
 | **c** | Toggle between **Normal** and **Candidates** mode |
 | **s** | Submit solution / Check for errors |
+| **w** | Save the current game |
 | **Backspace / 0 / d** | Clear the current cell |
 | **q** | Quit the game |
 
 ## Future Improvements
 
-*   **Timer**: Add a stopwatch to track how long it takes to solve a puzzle.
-*   **Save/Load**: Ability to save the current game state and resume later.
 *   **Hint System**: Provide intelligent hints (e.g., "Look for a naked single in row 3").
 *   **Mouse Support**: Allow clicking on cells to select them (terminal dependent).
 *   **Themes**: Customizable color schemes.

@@ -1,3 +1,6 @@
+import time
+import json
+import os
 from .sudoku_generator import SudokuGenerator
 
 class SudokuGame:
@@ -11,6 +14,9 @@ class SudokuGame:
         self.game_over = False
         self.difficulty = None
         self.errors = set()
+        self.start_time = 0
+        self.accumulated_time = 0
+        self.is_running = False
 
     def start_new_game(self, difficulty):
         self.difficulty = difficulty
@@ -21,6 +27,61 @@ class SudokuGame:
         self.cursor_pos = [0, 0]
         self.game_over = False
         self.errors = set()
+        self.start_time = time.time()
+        self.accumulated_time = 0
+        self.is_running = True
+
+    def get_elapsed_time(self):
+        if self.is_running:
+            return self.accumulated_time + (time.time() - self.start_time)
+        return self.accumulated_time
+
+    def pause_timer(self):
+        if self.is_running:
+            self.accumulated_time += time.time() - self.start_time
+            self.is_running = False
+
+    def resume_timer(self):
+        if not self.is_running:
+            self.start_time = time.time()
+            self.is_running = True
+
+    def save_game(self, filename='savegame.json'):
+        self.pause_timer()
+        data = {
+            'original_board': self.original_board,
+            'current_board': self.current_board,
+            'solution': self.solution,
+            'candidates': [[list(c) for c in row] for row in self.candidates],
+            'difficulty': self.difficulty,
+            'elapsed_time': self.accumulated_time,
+            'errors': list(self.errors)
+        }
+        with open(filename, 'w') as f:
+            json.dump(data, f)
+        self.resume_timer()
+        return True
+
+    def load_game(self, filename='savegame.json'):
+        if not os.path.exists(filename):
+            return False
+        
+        with open(filename, 'r') as f:
+            data = json.load(f)
+            
+        self.original_board = data['original_board']
+        self.current_board = data['current_board']
+        self.solution = data['solution']
+        self.candidates = [[set(c) for c in row] for row in data['candidates']]
+        self.difficulty = data['difficulty']
+        self.accumulated_time = data['elapsed_time']
+        self.errors = set(tuple(e) for e in data['errors'])
+        
+        self.cursor_pos = [0, 0]
+        self.game_over = False
+        self.start_time = time.time()
+        self.is_running = True
+        return True
 
     def move_cursor(self, direction):
         dr, dc = direction

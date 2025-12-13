@@ -1,5 +1,6 @@
 import os
 import sys
+import bext
 from colorama import init, Fore, Back, Style
 from .constants import *
 
@@ -7,7 +8,17 @@ init(autoreset=True)
 
 class UI:
     def __init__(self):
-        pass
+        self.timer_line = 0
+        self.board_start_line = 1
+        self.status_line = 41
+        if os.name == 'nt':
+            os.system('mode con: cols=80 lines=50')
+
+    def hide_cursor(self):
+        bext.hide_cursor()
+
+    def show_cursor(self):
+        bext.show_cursor()
 
     def clear_screen(self):
         os.system('cls' if os.name == 'nt' else 'clear')
@@ -38,12 +49,18 @@ class UI:
         self.print_centered(f"1. {DIFFICULTY_EASY}", color=Fore.GREEN)
         self.print_centered(f"2. {DIFFICULTY_MODERATE}", color=Fore.YELLOW)
         self.print_centered(f"3. {DIFFICULTY_HARD}", color=Fore.RED)
+        if os.path.exists('savegame.json'):
+            self.print_centered("4. Load Game", color=Fore.MAGENTA)
         print("\n")
-        self.print_centered("Press 1, 2, or 3 to select.", color=Fore.WHITE)
+        self.print_centered("Press 1, 2, 3, or 4 to select.", color=Fore.WHITE)
 
     def draw_board(self, game, mode=MODE_PLAY):
         self.clear_screen()
+        self.hide_cursor()
         
+        # Timer
+        self.update_timer(game)
+
         # Top Border
         self._print_border_line(BOX_TL_HEAVY, BOX_H_HEAVY, BOX_T_HEAVY, BOX_T_MIXED, BOX_TR_HEAVY)
 
@@ -80,6 +97,38 @@ class UI:
                 self._print_border_line(BOX_L_MIXED, BOX_H, BOX_C_MIXED_V, BOX_C, BOX_R_MIXED)
 
         self._print_controls(game)
+
+    def update_timer(self, game):
+        bext.goto(0, self.timer_line)
+        elapsed = int(game.get_elapsed_time())
+        minutes = elapsed // 60
+        seconds = elapsed % 60
+        timer_str = f"Time: {minutes:02d}:{seconds:02d}"
+        print(Fore.YELLOW + timer_str.center(63) + COLOR_RESET, end='\n')
+        sys.stdout.flush()
+
+    def update_cell(self, game, r, c, mode=MODE_PLAY):
+        # Calculate position
+        # Row start line: 1 (timer) + 1 (top border) + r * 4
+        start_y = 2 + r * 4
+        # Col start x: 1 (left border) + c * 8
+        start_x = 1 + c * 8
+        
+        for sub_row in range(3):
+            bext.goto(start_x, start_y + sub_row)
+            cell_content = self._get_cell_content(game, r, c, sub_row)
+            color = self._get_cell_color(game, r, c, mode)
+            print(color + cell_content + COLOR_RESET, end='')
+        sys.stdout.flush()
+
+    def update_status(self, game, mode):
+        # Status is printed after controls.
+        bext.goto(0, self.status_line)
+        status_color = COLOR_CANDIDATE if mode == MODE_CANDIDATES else COLOR_SUCCESS
+        mode_str = "CANDIDATES" if mode == MODE_CANDIDATES else "NORMAL"
+        # Clear line first?
+        print(f"Mode: {status_color}{mode_str}{COLOR_RESET} | Difficulty: {game.difficulty}".ljust(60), end='')
+        sys.stdout.flush()
 
     def _print_border_line(self, start, mid, cross_heavy, cross_light, end):
         line = start
@@ -131,7 +180,8 @@ class UI:
         return COLOR_CANDIDATE
 
     def _print_controls(self, game):
-        print("\nControls:")
-        print("Arrow Keys: Move | 1-9: Fill/Note | c: Toggle Candidates Mode | Backspace: Clear | s: Submit/Check | q: Quit")
+        print("Controls:")
+        print("Arrow Keys: Move | 1-9: Fill/Note | c: Toggle Candidates Mode | Backspace: Clear")
+        print("s: Submit/Check | w: Save Game | q: Quit")
         if game.game_over:
             print(COLOR_SUCCESS + "\nCONGRATULATIONS! PUZZLE SOLVED!" + COLOR_RESET)

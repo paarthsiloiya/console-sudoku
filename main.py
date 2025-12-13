@@ -1,4 +1,5 @@
 import sys
+import time
 from src.ui import UI
 from src.game_logic import SudokuGame
 from src.input_handler import InputHandler
@@ -18,7 +19,8 @@ def main():
         ui.draw_menu()
         
         difficulty = None
-        while not difficulty:
+        loaded = False
+        while not difficulty and not loaded:
             action = input_handler.get_action()
             if action:
                 type, val = action
@@ -29,54 +31,82 @@ def main():
                         difficulty = DIFFICULTY_MODERATE
                     elif val == 3:
                         difficulty = DIFFICULTY_HARD
+                    elif val == 4:
+                        if game.load_game():
+                            loaded = True
                 elif type == 'quit':
                     sys.exit()
+            time.sleep(0.05)
         
-        game.start_new_game(difficulty)
+        if not loaded:
+            game.start_new_game(difficulty)
+            
         mode = MODE_PLAY
+        
+        # Initial Draw
+        ui.draw_board(game, mode)
+        ui.update_status(game, mode)
+        
+        last_timer_update = 0
         
         # Game Loop
         while not game.game_over:
-            ui.draw_board(game, mode)
+            current_time = time.time()
             
-            # Print Status Line
-            status_color = COLOR_CANDIDATE if mode == MODE_CANDIDATES else COLOR_SUCCESS
-            mode_str = "CANDIDATES" if mode == MODE_CANDIDATES else "NORMAL"
-            print(f"\nMode: {status_color}{mode_str}{COLOR_RESET} | Difficulty: {difficulty}")
+            # Update Timer
+            if current_time - last_timer_update >= 1.0:
+                ui.update_timer(game)
+                last_timer_update = current_time
             
             action = input_handler.get_action()
-            if not action:
-                continue
+            if action:
+                type, val = action
                 
-            type, val = action
+                if type == 'quit':
+                    ui.show_cursor()
+                    sys.exit()
+                elif type == 'move':
+                    old_r, old_c = game.cursor_pos
+                    game.move_cursor(val)
+                    new_r, new_c = game.cursor_pos
+                    # Update old and new cells
+                    ui.update_cell(game, old_r, old_c, mode)
+                    ui.update_cell(game, new_r, new_c, mode)
+                elif type == 'toggle_mode':
+                    mode = MODE_CANDIDATES if mode == MODE_PLAY else MODE_PLAY
+                    # Update cursor cell color (it changes based on mode)
+                    r, c = game.cursor_pos
+                    ui.update_cell(game, r, c, mode)
+                    ui.update_status(game, mode)
+                elif type == 'number':
+                    r, c = game.cursor_pos
+                    if mode == MODE_PLAY:
+                        if game.set_number(val):
+                            ui.update_cell(game, r, c, mode)
+                    else:
+                        if game.toggle_candidate(val):
+                            ui.update_cell(game, r, c, mode)
+                elif type == 'submit':
+                    game.validate_board()
+                    # Full redraw to show errors
+                    ui.draw_board(game, mode)
+                    ui.update_status(game, mode)
+                elif type == 'save':
+                    game.save_game()
+                    # Maybe show a "Saved" message?
+                elif type == 'clear':
+                    r, c = game.cursor_pos
+                    game.set_number(0)
+                    ui.update_cell(game, r, c, mode)
             
-            if type == 'quit':
-                sys.exit()
-            elif type == 'move':
-                game.move_cursor(val)
-            elif type == 'toggle_mode':
-                mode = MODE_CANDIDATES if mode == MODE_PLAY else MODE_PLAY
-            elif type == 'number':
-                if mode == MODE_PLAY:
-                    game.set_number(val)
-                else:
-                    game.toggle_candidate(val)
-            elif type == 'submit':
-                game.validate_board()
-            elif type == 'clear':
-                # Clear number or candidates?
-                # If cell has number, clear number.
-                # If cell is empty, maybe clear candidates?
-                # For now, set_number(0) clears number.
-                # Let's make clear remove number if present, else clear candidates?
-                # game.set_number(0) handles clearing number.
-                # Let's just use set_number(0) which clears the cell.
-                game.set_number(0)
+            time.sleep(0.05)
                 
         # Game Over
         ui.draw_board(game, mode)
+        ui.show_cursor()
         print("\nPress any key to return to menu...")
         input_handler.wait_for_key()
+        game.is_running = False
 
 if __name__ == "__main__":
     main()
